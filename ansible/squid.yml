@@ -4,10 +4,13 @@
 #
 # Docker, its compose plugin and cron must already be on the box; the play
 # fails early if they are not. It runs without a variables file: squid then
-# listens on 3128 and sends each request out through the address its client
-# connected to. To change either, pass one (-e @my-box.yml):
+# listens on 3128, takes requests from private addresses only, refuses to
+# proxy to private or link-local ones, and sends each request out through the
+# address its client connected to. To change any of that, pass one
+# (-e @my-box.yml):
 #
 #   squid_port: 10086
+#   squid_allowed_clients: [10.20.0.0/16]
 #   squid_egress_addresses: []
 #
 # The full contract is documented in roles/squid/defaults/main.yml.

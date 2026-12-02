@@ -3,10 +3,29 @@
 # does not install docker; the box must already have the daemon and the
 # compose plugin, and the play fails early if it does not.
 
-# The port squid listens on, on every address the box holds. Who may reach
-# it is the firewall's job: squid itself allows every client.
+# The port squid listens on, on every address the box holds.
 # ---------------------------------------------
 squid_port: 3128
+
+# Who may use the proxy: the source ranges squid takes requests from.
+# To leave it to the firewall entirely: ['0.0.0.0/0', '::/0'].
+# ---------------------------------------------
+squid_allowed_clients:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+
+# Where the proxy refuses to go. The default keeps a proxy meant for the
+# internet from being a way into the networks behind it. [] turns the list off.
+# ---------------------------------------------
+squid_denied_destinations:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - 100.64.0.0/10
+  - 169.254.0.0/16
+  - fc00::/7
+  - fe80::/10
 
 # Which address a request leaves from.
 #   auto    every IPv4 address on the interface the default route uses: a

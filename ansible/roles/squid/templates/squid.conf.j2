@@ -29,6 +29,12 @@ acl Safe_ports port 591         # filemaker
 acl Safe_ports port 777         # multiling http
 
 cache deny all
+
+# AWS's instance metadata service refuses a token request that carries this
+# header, so a client cannot obtain the box's credentials through the proxy
+# even if the destination rule below were ever loosened.
+forwarded_for on
+
 # Host networking (see docker-compose.yml): this is the host's own port,
 # open on every address the box holds.
 http_port {{ squid_port }}
@@ -43,14 +49,28 @@ acl via_{{ ip | replace('.', '_') }} localip {{ ip }}
 tcp_outgoing_address {{ ip }} via_{{ ip | replace('.', '_') }}
 {% endfor %}
 
-# Access rules
+# Who may use the proxy.
+acl allowed_clients src {{ squid_allowed_clients | join(' ') }}
+{% if squid_denied_destinations | length > 0 %}
+# Where it refuses to go. Checked on the address the requested host resolves
+# to, so a public name pointing at a private address is refused as well.
+acl denied_destinations dst {{ squid_denied_destinations | join(' ') }}
+{% endif %}
+
+# Access rules. The first line that matches a request decides it.
 http_access deny !Safe_ports
 http_access deny CONNECT !SSL_ports
+# squid's own status page, for the box itself only (the role's own probe).
 http_access allow localhost manager
 http_access deny manager
+# Never to the box itself...
 http_access deny to_localhost
-# Allow all clients
-http_access allow all
+{% if squid_denied_destinations | length > 0 %}
+# ...nor into the networks behind it, nor to the metadata service.
+http_access deny denied_destinations
+{% endif %}
+http_access allow allowed_clients
+http_access deny all
 
 coredump_dir /var/spool/squid
 refresh_pattern ^ftp:           1440    20%     10080

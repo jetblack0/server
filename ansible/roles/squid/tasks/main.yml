@@ -25,6 +25,30 @@
     squid_egress_resolved
     | difference(ansible_facts['all_ipv4_addresses']) | length > 0
 
+- name: Fail when no client would be allowed
+  ansible.builtin.fail:
+    msg: >-
+      squid_allowed_clients is {{ squid_allowed_clients }}. It takes a
+      non-empty list of source ranges; an empty one would turn every client
+      away. To let everyone in and leave it to the firewall, use
+      ['0.0.0.0/0', '::/0'] -- see roles/squid/defaults/main.yml.
+  when: >-
+    squid_allowed_clients is string
+    or squid_allowed_clients is mapping
+    or squid_allowed_clients is not iterable
+    or squid_allowed_clients | length == 0
+
+- name: Fail on a denied-destination setting that is not a list
+  ansible.builtin.fail:
+    msg: >-
+      squid_denied_destinations is {{ squid_denied_destinations }}. It takes
+      a list of ranges, or [] to refuse nothing but localhost -- see
+      roles/squid/defaults/main.yml.
+  when: >-
+    squid_denied_destinations is string
+    or squid_denied_destinations is mapping
+    or squid_denied_destinations is not iterable
+
 - name: Check for the docker daemon's socket
   ansible.builtin.stat:
     path: /var/run/docker.sock
