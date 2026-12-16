@@ -9,6 +9,10 @@ logfile_rotate 0
 # mapping below they are the same, and a line where they differ is a request
 # that did not leave the way its client asked. egress_ip is "-" when squid
 # never opened a connection (a denied request, a DNS failure).
+{% if squid_egress_ports | length > 0 %}
+# With squid_egress_ports, proxy_ip is the one address the clients reach and
+# egress_ip the address of the port they used, so there the two differ.
+{% endif %}
 logformat json {"ts":%ts.%03tu,"client_ip":"%>a","proxy_ip":"%la","egress_ip":"%<la","method":"%rm","url":"%#ru","http_status":%>Hs,"bytes":%<st,"duration_ms":%tr,"squid_code":"%Ss","hierarchy":"%Sh","server_ip":"%<a","mime":"%#mt"}
 # Files, not stdout: squid cannot write /dev/stdout itself. The image's
 # entrypoint tails these onto the container's stdout.
@@ -38,7 +42,25 @@ forwarded_for on
 # Host networking (see docker-compose.yml): this is the host's own port,
 # open on every address the box holds.
 http_port {{ squid_port }}
+{% if squid_egress_ports | length > 0 %}
+# More ports, one per egress address (squid_egress_ports).
+{% for port in squid_egress_ports | map('int') | sort if port != squid_port | int %}
+http_port {{ port }}
+{% endfor %}
+{% endif %}
 
+{% if squid_egress_ports | length > 0 %}
+# One egress address per listening port: a request leaves from the address
+# of the port it came in on, whichever address its client connected to. For
+# a box whose clients all reach it on one address while it holds several
+# public ones. Before the per-address rules below, because the first rule
+# that matches a request decides it.
+{% for port, ip in squid_egress_ports | dictsort %}
+acl via_port_{{ port }} localport {{ port }}
+tcp_outgoing_address {{ ip }} via_port_{{ port }}
+{% endfor %}
+
+{% endif %}
 # One egress address per listening address: a request leaves from the
 # address the client connected to. Where each address has its own public
 # address behind it, the proxy URL a client picks decides the public IP the

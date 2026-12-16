@@ -12,6 +12,7 @@
 #   squid_port: 10086
 #   squid_allowed_clients: [10.20.0.0/16]
 #   squid_egress_addresses: []
+#   squid_egress_ports: {10087: 203.0.113.12, 10088: 203.0.113.13}
 #
 # The full contract is documented in roles/squid/defaults/main.yml.
 

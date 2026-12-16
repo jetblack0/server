@@ -25,6 +25,37 @@
     squid_egress_resolved
     | difference(ansible_facts['all_ipv4_addresses']) | length > 0
 
+- name: Fail on an egress-port setting that is not a mapping
+  ansible.builtin.fail:
+    msg: >-
+      squid_egress_ports is {{ squid_egress_ports }}. It takes a mapping of
+      port: address, or {} -- see roles/squid/defaults/main.yml.
+  when: squid_egress_ports is not mapping
+
+- name: Fail on an egress port that is not a port number
+  ansible.builtin.fail:
+    msg: >-
+      squid_egress_ports has the ports {{ squid_egress_ports | list }}. Each
+      one is a number from 1 to 65535.
+  when: >-
+    squid_egress_ports | list | map('int', -1) | select('lt', 1)
+    | list | length > 0
+    or squid_egress_ports | list | map('int', -1) | select('gt', 65535)
+    | list | length > 0
+
+# As for the addresses above: squid binds a port's address on every request
+# that came in on that port.
+- name: Fail on an egress port's address the box does not hold
+  ansible.builtin.fail:
+    msg: >-
+      {{ squid_egress_ports.values() | list
+         | difference(ansible_facts['all_ipv4_addresses']) }}
+      is not configured on this box, which holds
+      {{ ansible_facts['all_ipv4_addresses'] }}.
+  when: >-
+    squid_egress_ports.values() | list
+    | difference(ansible_facts['all_ipv4_addresses']) | length > 0
+
 - name: Fail when no client would be allowed
   ansible.builtin.fail:
     msg: >-

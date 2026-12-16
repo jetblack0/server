@@ -43,6 +43,25 @@ squid_denied_destinations:
 # ---------------------------------------------
 squid_egress_addresses: auto
 
+# More ports, each with the address its requests leave from.
+#   {}      none: squid listens on squid_port only, and the mapping above
+#           is all there is.
+#   {...}   port: address. squid listens on each port listed as well, and
+#           a request that came in on one leaves from that port's address,
+#           whichever address its client connected to. squid_port itself
+#           may be listed. Each address must be configured on the box.
+#
+# For a box that holds its public addresses itself and has one address its
+# clients can reach: every client connects to that same address, so the
+# port is what picks the outbound IP, and every port becomes a proxy URL of
+# its own. On such a box set squid_egress_addresses to [], so that the
+# ports alone decide. Where both would match a request, the port wins.
+#
+# After adding a port, run the play again -- squid opens it with a
+# reconfigure, and connections already open are left alone.
+# ---------------------------------------------
+squid_egress_ports: {}
+
 squid_image: docker.io/ubuntu/squid:5.2-22.04_beta
 
 # Holds the compose file and, under conf/, squid.conf.
